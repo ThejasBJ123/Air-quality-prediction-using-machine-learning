@@ -1,0 +1,121 @@
+{
+    "dataset_name": "Hassan District Air Quality (KSPCB Standards)",
+    "total_records": 8768,
+    "stations_count": 8,
+    "feature_columns": [
+        "pm2_5",
+        "pm10",
+        "no2",
+        "so2",
+        "co",
+        "o3",
+        "nh3",
+        "temperature_c",
+        "humidity_pct",
+        "wind_speed_kmh",
+        "rainfall_mm",
+        "surface_pressure_hpa",
+        "traffic_index",
+        "industrial_index",
+        "month"
+    ],
+    "best_regression_model": "Random Forest Regressor",
+    "regression_models": {
+        "Random Forest Regressor": {
+            "r2_score": 0.9985,
+            "rmse": 1.827,
+            "mae": 0.334,
+            "cv_r2_mean": 0.9986
+        },
+        "XGBoost Regressor": {
+            "r2_score": 0.9981,
+            "rmse": 2.082,
+            "mae": 0.7,
+            "cv_r2_mean": 0.9983
+        },
+        "LightGBM Regressor": {
+            "r2_score": 0.9981,
+            "rmse": 2.077,
+            "mae": 0.805,
+            "cv_r2_mean": 0.9984
+        },
+        "Ridge Regression (Baseline)": {
+            "r2_score": 0.9582,
+            "rmse": 9.795,
+            "mae": 7.556,
+            "cv_r2_mean": 0.957
+        }
+    },
+    "feature_importances": {
+        "no2": 62.7,
+        "pm2_5": 20.1,
+        "pm10": 13.35,
+        "co": 3.77,
+        "o3": 0.02,
+        "rainfall_mm": 0.02,
+        "surface_pressure_hpa": 0.01,
+        "traffic_index": 0.01,
+        "industrial_index": 0.01,
+        "so2": 0.01,
+        "nh3": 0.01,
+        "temperature_c": 0.0,
+        "humidity_pct": 0.0,
+        "wind_speed_kmh": 0.0,
+        "month": 0.0
+    },
+    "classification_metrics": {
+        "accuracy": 99.6,
+        "precision": 99.6,
+        "recall": 99.6,
+        "f1_score": 0.996,
+        "classes": [
+            "Good",
+            "Moderate",
+            "Poor",
+            "Satisfactory"
+        ],
+        "confusion_matrix": [
+            [
+                594,
+                0,
+                0,
+                2
+            ],
+            [
+                0,
+                550,
+                1,
+                2
+            ],
+            [
+                0,
+                0,
+                44,
+                0
+            ],
+            [
+                1,
+                1,
+                0,
+                559
+            ]
+        ]
+    },
+    "sample_means": {
+        "pm2_5": 34.83,
+        "pm10": 74.28,
+        "no2": 25.58,
+        "so2": 10.1,
+        "co": 1.18,
+        "o3": 24.54,
+        "nh3": 21.38,
+        "temperature_c": 24.17,
+        "humidity_pct": 69.89,
+        "wind_speed_kmh": 9.92,
+        "rainfall_mm": 5.59,
+        "surface_pressure_hpa": 911.98,
+        "traffic_index": 53.54,
+        "industrial_index": 31.54,
+        "month": 6.52
+    }
+}

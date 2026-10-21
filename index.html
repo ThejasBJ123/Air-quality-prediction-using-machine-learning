@@ -1,0 +1,906 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Hassan Air Quality Prediction Platform | AI & Machine Learning</title>
+  <meta name="description" content="AI & Machine Learning powered Air Quality Index (AQI) prediction, real-time monitoring, and simulation platform for Hassan District, Karnataka, India.">
+  
+  <!-- Google Fonts: Plus Jakarta Sans -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
+  
+  <!-- Leaflet Map CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
+  
+  <!-- Custom Design System CSS -->
+  <link rel="stylesheet" href="static/css/style.css">
+</head>
+<body>
+
+  <!-- Top Navigation Bar -->
+  <header class="navbar">
+    <div class="brand-container">
+      <div class="brand-logo">
+        <i class="fa-solid fa-wind text-cyan"></i>
+      </div>
+      <div class="brand-text">
+        <h1>Hassan Air Intelligence</h1>
+        <p>ಹಾಸನ ಜಿಲ್ಲೆ • Karnataka State Pollution Control Board Standards</p>
+      </div>
+    </div>
+    
+    <div style="display: flex; align-items: center; gap: 1rem;">
+      <div class="nav-status-badge">
+        <div class="pulsing-dot"></div>
+        <span>KSPCB Hassan Grid Active</span>
+      </div>
+      <button class="live-btn" onclick="exportReport()" title="Export PDF / Print Official Report">
+        <i class="fa-solid fa-file-arrow-down"></i> Print Report
+      </button>
+    </div>
+  </header>
+
+  <!-- Interactive Navigation Tabs -->
+  <nav class="tabs-container">
+    <button class="nav-tab active" onclick="switchTab('dashboard-tab', this)">
+      <i class="fa-solid fa-gauge-high"></i> Live Prediction Dashboard
+    </button>
+    <button class="nav-tab" onclick="switchTab('map-tab', this)">
+      <i class="fa-solid fa-map-location-dot"></i> Hassan GIS Station Map
+    </button>
+    <button class="nav-tab" onclick="switchTab('forecast-tab', this)">
+      <i class="fa-solid fa-chart-line"></i> 7-Day AQI Forecast
+    </button>
+    <button class="nav-tab" onclick="switchTab('simulator-tab', this)">
+      <i class="fa-solid fa-sliders"></i> Policy Scenario Simulator
+    </button>
+    <button class="nav-tab" onclick="switchTab('models-tab', this)">
+      <i class="fa-solid fa-brain"></i> ML Models & Benchmark
+    </button>
+    <button class="nav-tab" onclick="switchTab('dataset-tab', this)">
+      <i class="fa-solid fa-database"></i> Hassan Dataset Explorer
+    </button>
+  </nav>
+
+  <!-- Main Content Wrapper -->
+  <main class="main-wrapper">
+
+    <!-- Top District Overview Strip -->
+    <section class="hero-banner">
+      <div class="glass-card banner-item">
+        <div class="banner-icon" style="background: rgba(6, 182, 212, 0.15); color: #06b6d4;">
+          <i class="fa-solid fa-location-dot"></i>
+        </div>
+        <div class="banner-info">
+          <h4>Target District</h4>
+          <p>Hassan, Karnataka (Elevation ~957m)</p>
+        </div>
+      </div>
+      <div class="glass-card banner-item">
+        <div class="banner-icon" style="background: rgba(16, 185, 129, 0.15); color: #10b981;">
+          <i class="fa-solid fa-microchip"></i>
+        </div>
+        <div class="banner-info">
+          <h4>Best ML Model</h4>
+          <p id="topModelBanner">Random Forest ($R^2$ 0.998)</p>
+        </div>
+      </div>
+      <div class="glass-card banner-item">
+        <div class="banner-icon" style="background: rgba(245, 158, 11, 0.15); color: #f59e0b;">
+          <i class="fa-solid fa-tower-broadcast"></i>
+        </div>
+        <div class="banner-info">
+          <h4>Monitoring Stations</h4>
+          <p>8 Taluks Connected</p>
+        </div>
+      </div>
+      <div class="glass-card banner-item">
+        <div class="banner-icon" style="background: rgba(139, 92, 246, 0.15); color: #8b5cf6;">
+          <i class="fa-solid fa-cloud-sun"></i>
+        </div>
+        <div class="banner-info">
+          <h4>Live Hassan Weather</h4>
+          <p id="topWeatherBanner">Connecting API...</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 1: LIVE PREDICTION DASHBOARD -->
+    <section id="dashboard-tab" class="tab-pane active">
+      <div class="prediction-grid">
+
+        <!-- Input Parameters Card -->
+        <div class="glass-card">
+          <div class="form-header">
+            <h3><i class="fa-solid fa-sliders text-cyan"></i> Environmental Parameters</h3>
+            <button class="live-btn" onclick="fetchLiveForForm()">
+              <i class="fa-solid fa-satellite-dish"></i> Fetch Live Hassan Data
+            </button>
+          </div>
+
+          <form id="predictionForm" onsubmit="handlePrediction(event)">
+            
+            <div class="input-group" style="margin-bottom: 0.8rem;">
+              <label for="stationSelect">Monitoring Location / Taluk in Hassan</label>
+              <select id="stationSelect" class="select-field" onchange="onStationChanged()">
+                <option value="kiadb">KIADB Industrial Area, Hassan (Heavy Industry)</option>
+                <option value="hassan_city" selected>Hassan City Center (BM Road / Bus Stand)</option>
+                <option value="sakleshpur">Sakleshpur Eco-Zone (Western Ghats Malnad)</option>
+                <option value="channarayapatna">Channarayapatna Highway Corridor (NH-75)</option>
+                <option value="arsikere">Arsikere Junction (Copra / Railway Hub)</option>
+                <option value="belur">Belur Heritage Zone (UNESCO Tourism)</option>
+                <option value="holenarasipura">Holenarasipura Hemavathi Basin (Agriculture)</option>
+                <option value="alur">Alur Agro Station (Plantation Zone)</option>
+              </select>
+            </div>
+
+            <!-- 1-Click Quick Scenarios for Everyone -->
+            <div style="margin: 0.5rem 0 0.9rem 0; padding: 0.6rem; background: rgba(15, 23, 42, 0.4); border-radius: var(--radius-sm); border: 1px dashed rgba(255, 255, 255, 0.1);">
+              <label style="font-size: 0.7rem; color: var(--accent-cyan); font-weight: 700; text-transform: uppercase; display: flex; align-items: center; gap: 0.3rem;">
+                <i class="fa-solid fa-wand-magic-sparkles"></i> 1-Click Presets (Easy Test):
+              </label>
+              <div style="display: flex; gap: 0.35rem; flex-wrap: wrap; margin-top: 0.35rem;">
+                <button type="button" class="btn-secondary" onclick="applyPreset('sakleshpur_clean')" style="font-size: 0.72rem; padding: 0.25rem 0.55rem;">
+                  🌿 Clean Malnad Air
+                </button>
+                <button type="button" class="btn-secondary" onclick="applyPreset('bm_road_traffic')" style="font-size: 0.72rem; padding: 0.25rem 0.55rem;">
+                  🚗 City Traffic (BM Road)
+                </button>
+                <button type="button" class="btn-secondary" onclick="applyPreset('kiadb_industry')" style="font-size: 0.72rem; padding: 0.25rem 0.55rem;">
+                  🏭 KIADB Factories
+                </button>
+                <button type="button" class="btn-secondary" onclick="applyPreset('monsoon_rain')" style="font-size: 0.72rem; padding: 0.25rem 0.55rem;">
+                  🌧️ Heavy Monsoon Rain
+                </button>
+              </div>
+            </div>
+
+            <!-- Pollutants Sub-grid -->
+            <div class="form-section-title">
+              <i class="fa-solid fa-smog"></i> Air Pollutant Concentrations
+            </div>
+            
+            <div class="form-grid-3">
+              <div class="input-group">
+                <label for="pm2_5">PM2.5 <span class="unit">µg/m³</span></label>
+                <input type="number" step="0.1" id="pm2_5" class="input-field" value="38.5" required>
+              </div>
+              <div class="input-group">
+                <label for="pm10">PM10 <span class="unit">µg/m³</span></label>
+                <input type="number" step="0.1" id="pm10" class="input-field" value="72.0" required>
+              </div>
+              <div class="input-group">
+                <label for="no2">NO₂ <span class="unit">µg/m³</span></label>
+                <input type="number" step="0.1" id="no2" class="input-field" value="28.0" required>
+              </div>
+              <div class="input-group">
+                <label for="so2">SO₂ <span class="unit">µg/m³</span></label>
+                <input type="number" step="0.1" id="so2" class="input-field" value="14.5" required>
+              </div>
+              <div class="input-group">
+                <label for="co">CO <span class="unit">mg/m³</span></label>
+                <input type="number" step="0.01" id="co" class="input-field" value="1.20" required>
+              </div>
+              <div class="input-group">
+                <label for="o3">Ozone (O₃) <span class="unit">µg/m³</span></label>
+                <input type="number" step="0.1" id="o3" class="input-field" value="34.0" required>
+              </div>
+              <div class="input-group">
+                <label for="nh3">Ammonia <span class="unit">µg/m³</span></label>
+                <input type="number" step="0.1" id="nh3" class="input-field" value="18.0" required>
+              </div>
+            </div>
+
+            <!-- Meteorological Sub-grid -->
+            <div class="form-section-title">
+              <i class="fa-solid fa-cloud-sun-rain"></i> Meteorological & Environmental Conditions
+            </div>
+            
+            <div class="form-grid-3">
+              <div class="input-group">
+                <label for="temperature_c">Temp <span class="unit">°C</span></label>
+                <input type="number" step="0.1" id="temperature_c" class="input-field" value="24.8" required>
+              </div>
+              <div class="input-group">
+                <label for="humidity_pct">Humidity <span class="unit">%</span></label>
+                <input type="number" step="0.1" id="humidity_pct" class="input-field" value="68.0" required>
+              </div>
+              <div class="input-group">
+                <label for="wind_speed_kmh">Wind <span class="unit">km/h</span></label>
+                <input type="number" step="0.1" id="wind_speed_kmh" class="input-field" value="9.2" required>
+              </div>
+              <div class="input-group">
+                <label for="rainfall_mm">Rainfall <span class="unit">mm</span></label>
+                <input type="number" step="0.1" id="rainfall_mm" class="input-field" value="0.0" required>
+              </div>
+              <div class="input-group">
+                <label for="traffic_index">Traffic Index <span class="unit">1-100</span></label>
+                <input type="number" step="1" id="traffic_index" class="input-field" value="65" required>
+              </div>
+              <div class="input-group">
+                <label for="industrial_index">Industrial Index <span class="unit">1-100</span></label>
+                <input type="number" step="1" id="industrial_index" class="input-field" value="45" required>
+              </div>
+            </div>
+
+            <button type="submit" class="btn-predict">
+              <i class="fa-solid fa-bolt"></i> Run AI Model Prediction
+            </button>
+          </form>
+        </div>
+
+        <!-- Prediction Results Card -->
+        <div class="results-container">
+          
+          <!-- Hero Output Card -->
+          <div class="glass-card aqi-hero-card" id="aqiHeroCard">
+            <div class="aqi-score-box">
+              <span class="aqi-score-label">Predicted Air Quality Index (AQI)</span>
+              <div class="aqi-main-value" id="displayAqiValue">74.5</div>
+              <div>
+                <span class="aqi-category-badge" id="displayCategoryBadge">
+                  <i class="fa-solid fa-circle-check"></i> Satisfactory
+                </span>
+              </div>
+            </div>
+            
+            <div class="aqi-meta-box">
+              <div class="kannada-label" id="displayKannada">ತೃಪ್ತಿದಾಯಕ (Satisfactory)</div>
+              <div class="prominent-badge">
+                Prominent Pollutant: <span id="displayProminent">PM2.5</span>
+              </div>
+              <div style="font-size: 0.72rem; color: var(--text-dim);" id="displayModelName">
+                Powered by Random Forest Regressor
+              </div>
+            </div>
+          </div>
+
+          <!-- Comparison Metrics Strip -->
+          <div class="comparison-strip">
+            <div class="comp-box">
+              <div class="title">ML Predicted AQI</div>
+              <div class="val" id="compMlVal" style="color: #38bdf8;">74.5</div>
+            </div>
+            <div class="comp-box">
+              <div class="title">Official CPCB NAQI</div>
+              <div class="val" id="compCpcbVal" style="color: #34d399;">74.0</div>
+            </div>
+            <div class="comp-box">
+              <div class="title">Difference / Margin</div>
+              <div class="val" id="compDiffVal" style="color: #a78bfa;">+0.5</div>
+            </div>
+          </div>
+
+          <!-- Health Advisory & Precautions -->
+          <div class="glass-card advisory-card" id="advisoryBox">
+            <h4><i class="fa-solid fa-heart-pulse"></i> Health Impact & Recommendation for Hassan</h4>
+            <p id="displayImpact">Minor breathing discomfort to sensitive people.</p>
+            <p id="displayAdvisory" style="margin-top: 0.4rem; color: #94a3b8;">Acceptable air quality. Most residents can continue normal outdoor routines in Hassan.</p>
+          </div>
+
+          <!-- Individual Pollutant Sub-Index Progress Bars -->
+          <div class="glass-card">
+            <h4 style="font-size: 0.88rem; font-weight: 700; margin-bottom: 0.75rem; color: var(--accent-cyan);">
+              <i class="fa-solid fa-chart-simple"></i> CPCB Sub-Index Breakdown
+            </h4>
+            <div class="pollutant-bars-grid" id="pollutantBarsContainer">
+              <!-- Dynamically rendered -->
+            </div>
+          </div>
+
+        </div>
+
+      </div>
+    </section>
+
+    <!-- TAB 2: HASSAN GIS STATION MAP -->
+    <section id="map-tab" class="tab-pane">
+      <div class="glass-card" style="margin-bottom: 1.25rem;">
+        <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+          <div>
+            <h3 style="font-size: 1.15rem; font-weight: 700; margin-bottom: 0.35rem;">
+              <i class="fa-solid fa-map-location-dot text-cyan"></i> Hassan District Environmental Telemetry Grid
+            </h3>
+            <p style="font-size: 0.82rem; color: var(--text-muted);">
+              Geographic monitoring across all 8 Hassan taluks with live satellite & CPCB pollution telemetry.
+            </p>
+          </div>
+          <div style="display: flex; align-items: center; gap: 0.5rem; flex-wrap: wrap;">
+            <button class="btn-secondary" onclick="recenterHassanMap()" style="font-size: 0.78rem;">
+              <i class="fa-solid fa-crosshairs"></i> Recenter Hassan (13.00°N, 76.10°E)
+            </button>
+            <button class="live-btn" onclick="loadStationGrid()" style="font-size: 0.78rem;">
+              <i class="fa-solid fa-rotate"></i> Refresh Telemetry
+            </button>
+          </div>
+        </div>
+
+        <!-- Quick Filter Chips & District Stats -->
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-top: 1rem; padding-top: 0.75rem; border-top: 1px solid var(--border-color); flex-wrap: wrap; gap: 0.75rem;">
+          <div style="display: flex; gap: 0.4rem; flex-wrap: wrap;" id="stationFilterChips">
+            <button class="btn-secondary active-chip" onclick="filterStationsOnMap('all', this)">All Taluks (8)</button>
+            <button class="btn-secondary" onclick="filterStationsOnMap('Industrial', this)">Industrial</button>
+            <button class="btn-secondary" onclick="filterStationsOnMap('Urban', this)">Urban / Commercial</button>
+            <button class="btn-secondary" onclick="filterStationsOnMap('Western Ghats', this)">Western Ghats Eco-Zone</button>
+            <button class="btn-secondary" onclick="filterStationsOnMap('Heritage', this)">Heritage / Tourism</button>
+          </div>
+          
+          <!-- NAQI Color Legend -->
+          <div style="display: flex; align-items: center; gap: 0.6rem; font-size: 0.72rem; color: var(--text-muted);">
+            <span>Scale:</span>
+            <span style="color: #10b981; font-weight: 600;">● 0-50 Good</span>
+            <span style="color: #84cc16; font-weight: 600;">● 51-100 Satisfactory</span>
+            <span style="color: #f59e0b; font-weight: 600;">● 101-200 Moderate</span>
+            <span style="color: #f97316; font-weight: 600;">● 201-300 Poor</span>
+          </div>
+        </div>
+      </div>
+
+      <div class="map-layout">
+        <div style="position: relative;">
+          <div id="hassanMap"></div>
+        </div>
+        <div class="station-cards-scroll" id="stationListContainer">
+          <!-- Station cards dynamically loaded here -->
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 3: 7-DAY FORECAST & TRENDS -->
+    <section id="forecast-tab" class="tab-pane">
+      <div class="glass-card" style="margin-bottom: 1.25rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+        <div>
+          <h3 style="font-size: 1.15rem; font-weight: 700; margin-bottom: 0.35rem;">
+            <i class="fa-solid fa-chart-line text-cyan"></i> 7-Day Air Quality & Weather Forecast
+          </h3>
+          <p style="font-size: 0.82rem; color: var(--text-muted);">
+            Simple everyday guidance for morning walks, children, and outdoor work across Hassan District (ಹಾಸನ ಜಿಲ್ಲೆ).
+          </p>
+        </div>
+        <div style="display: flex; align-items: center; gap: 0.6rem;">
+          <label style="font-size: 0.8rem; color: var(--text-muted); font-weight: 600;">Choose Taluk:</label>
+          <select id="forecastTalukSelect" class="select-field" onchange="loadForecastData()" style="padding: 0.45rem 0.8rem; font-weight: 600;">
+            <option value="hassan_city">Hassan City Center (BM Road)</option>
+            <option value="sakleshpur" selected>Sakleshpur (Western Ghats Malnad)</option>
+            <option value="kiadb">KIADB Industrial Area, Hassan</option>
+            <option value="channarayapatna">Channarayapatna (NH-75 Expressway)</option>
+            <option value="arsikere">Arsikere Junction (Copra Market)</option>
+            <option value="belur">Belur (Hoysala Heritage Tourism)</option>
+            <option value="holenarasipura">Holenarasipura (Hemavathi Basin)</option>
+            <option value="alur">Alur (Coffee Plantation Zone)</option>
+          </select>
+        </div>
+      </div>
+
+      <!-- Simple Air Quality Meaning Bar (Easy for Everyone) -->
+      <div class="glass-card" style="padding: 0.85rem 1.25rem; margin-bottom: 1.25rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 0.75rem; background: rgba(15, 23, 42, 0.5);">
+        <div style="font-size: 0.8rem; font-weight: 700; color: #94a3b8; display: flex; align-items: center; gap: 0.4rem;">
+          <i class="fa-solid fa-circle-info text-cyan"></i> Quick Understanding:
+        </div>
+        <div style="display: flex; gap: 1.25rem; flex-wrap: wrap; font-size: 0.75rem;">
+          <span style="color: #10b981; font-weight: 700;">🟢 0 - 50: Good (ಉತ್ತಮ) • Pure air, safe for all</span>
+          <span style="color: #84cc16; font-weight: 700;">🟡 51 - 100: Satisfactory (ತೃಪ್ತಿದಾಯಕ) • Normal outdoor air</span>
+          <span style="color: #f59e0b; font-weight: 700;">🟠 101 - 200: Moderate (ಮಧ್ಯಮ) • Sensitive people be cautious</span>
+          <span style="color: #f97316; font-weight: 700;">🔴 201+: Poor (ಕಳಪೆ) • Unhealthy, wear a mask</span>
+        </div>
+      </div>
+
+      <!-- 7-Day Forecast Cards -->
+      <div class="forecast-grid" id="forecastCardsContainer">
+        <!-- 7-day cards injected via JavaScript -->
+      </div>
+
+      <!-- Trend Chart -->
+      <div class="glass-card" style="margin-bottom: 1.25rem;">
+        <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1rem; flex-wrap: wrap; gap: 0.5rem;">
+          <h4 style="font-size: 0.95rem; font-weight: 700; color: var(--accent-cyan); margin: 0;">
+            <i class="fa-solid fa-wave-square"></i> Expected 7-Day Pollution Curve for <span id="forecastChartLocation">Sakleshpur</span>
+          </h4>
+          <span style="font-size: 0.75rem; color: var(--text-muted);">
+            Blue Line: Overall AQI • Purple Dashed: Fine Dust PM2.5
+          </span>
+        </div>
+        <div style="height: 320px; position: relative;">
+          <canvas id="forecastChart"></canvas>
+        </div>
+      </div>
+
+      <!-- Plain-Language Citizen Health & Daily Activities Guide -->
+      <div class="glass-card">
+        <h4 style="font-size: 0.95rem; font-weight: 700; margin-bottom: 1rem; color: #38bdf8;">
+          <i class="fa-solid fa-people-roof"></i> Citizen Everyday Activity Guide for Hassan District
+        </h4>
+        <div style="display: grid; grid-template-columns: repeat(4, 1fr); gap: 1rem;" id="citizenGuideGrid">
+          <div class="glass-card" style="padding: 1rem; background: rgba(15, 23, 42, 0.6); border-left: 3px solid #10b981;">
+            <div style="font-size: 1.4rem; color: #10b981; margin-bottom: 0.4rem;">
+              <i class="fa-solid fa-person-running"></i>
+            </div>
+            <h5 style="font-size: 0.85rem; font-weight: 700;">Morning Walks & Jogging</h5>
+            <p style="font-size: 0.75rem; color: #94a3b8; margin-top: 0.3rem;" id="citizenWalkAdvice">
+              Best between 5:30 AM – 7:30 AM before traffic rises. Highly recommended in open areas & lakeside parks.
+            </p>
+          </div>
+
+          <div class="glass-card" style="padding: 1rem; background: rgba(15, 23, 42, 0.6); border-left: 3px solid #38bdf8;">
+            <div style="font-size: 1.4rem; color: #38bdf8; margin-bottom: 0.4rem;">
+              <i class="fa-solid fa-children"></i>
+            </div>
+            <h5 style="font-size: 0.85rem; font-weight: 700;">School Children & Parks</h5>
+            <p style="font-size: 0.75rem; color: #94a3b8; margin-top: 0.3rem;" id="citizenChildAdvice">
+              Outdoor playtime and sports are safe. Children can enjoy playgrounds with peace of mind.
+            </p>
+          </div>
+
+          <div class="glass-card" style="padding: 1rem; background: rgba(15, 23, 42, 0.6); border-left: 3px solid #f59e0b;">
+            <div style="font-size: 1.4rem; color: #f59e0b; margin-bottom: 0.4rem;">
+              <i class="fa-solid fa-heart-pulse"></i>
+            </div>
+            <h5 style="font-size: 0.85rem; font-weight: 700;">Seniors & Asthma Care</h5>
+            <p style="font-size: 0.75rem; color: #94a3b8; margin-top: 0.3rem;" id="citizenSeniorAdvice">
+              Air is clean. Keep medication accessible when visiting highway corridors or industrial sectors.
+            </p>
+          </div>
+
+          <div class="glass-card" style="padding: 1rem; background: rgba(15, 23, 42, 0.6); border-left: 3px solid #a855f7;">
+            <div style="font-size: 1.4rem; color: #a855f7; margin-bottom: 0.4rem;">
+              <i class="fa-solid fa-wheat-awn"></i>
+            </div>
+            <h5 style="font-size: 0.85rem; font-weight: 700;">Farmers & Outdoor Workers</h5>
+            <p style="font-size: 0.75rem; color: #94a3b8; margin-top: 0.3rem;" id="citizenFarmerAdvice">
+              Favorable weather and wind dispersion across Hassan coffee, potato, and copra plantation belts.
+            </p>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- TAB 4: POLICY SCENARIO SIMULATOR -->
+    <section id="simulator-tab" class="tab-pane">
+      <div class="glass-card" style="margin-bottom: 1.25rem;">
+        <h3 style="font-size: 1.15rem; font-weight: 700; margin-bottom: 0.35rem;">
+          <i class="fa-solid fa-sliders text-cyan"></i> Environmental Intervention & "What-If" Policy Simulator
+        </h3>
+        <p style="font-size: 0.82rem; color: var(--text-muted);">
+          Simulate how traffic rerouting, industrial emission reductions, or seasonal rains impact Hassan's overall air quality index.
+        </p>
+      </div>
+
+      <div class="simulator-layout">
+        <!-- Simulator Controls -->
+        <div class="glass-card">
+          <h4 style="font-size: 0.95rem; font-weight: 700; margin-bottom: 1rem;">Policy Intervention Controls</h4>
+          
+          <div class="slider-group">
+            <div class="slider-header">
+              <span>Traffic Congestion Policy</span>
+              <span class="slider-val" id="trafficSliderVal">0%</span>
+            </div>
+            <input type="range" id="simTraffic" min="-50" max="100" value="0" step="5" oninput="updateSimulator()">
+            <div style="display: flex; justify-content: space-between; font-size: 0.68rem; color: var(--text-dim); margin-top: 2px;">
+              <span>-50% (EV / Public Transit)</span>
+              <span>+100% (High Congestion)</span>
+            </div>
+          </div>
+
+          <div class="slider-group">
+            <div class="slider-header">
+              <span>KIADB Industrial Emissions</span>
+              <span class="slider-val" id="indSliderVal">0%</span>
+            </div>
+            <input type="range" id="simInd" min="-60" max="100" value="0" step="5" oninput="updateSimulator()">
+            <div style="display: flex; justify-content: space-between; font-size: 0.68rem; color: var(--text-dim); margin-top: 2px;">
+              <span>-60% (Scrubbers & Filters)</span>
+              <span>+100% (Peak Production)</span>
+            </div>
+          </div>
+
+          <div class="slider-group">
+            <div class="slider-header">
+              <span>Rainfall Scavenging (Monsoon Effect)</span>
+              <span class="slider-val" id="rainSliderVal">0 mm</span>
+            </div>
+            <input type="range" id="simRain" min="0" max="50" value="0" step="2" oninput="updateSimulator()">
+            <div style="display: flex; justify-content: space-between; font-size: 0.68rem; color: var(--text-dim); margin-top: 2px;">
+              <span>0 mm (Dry Spells)</span>
+              <span>50 mm (Heavy Downpour)</span>
+            </div>
+          </div>
+
+          <div class="slider-group">
+            <div class="slider-header">
+              <span>Wind Speed Dispersion</span>
+              <span class="slider-val" id="windSliderVal">0 km/h</span>
+            </div>
+            <input type="range" id="simWind" min="-5" max="15" value="0" step="1" oninput="updateSimulator()">
+            <div style="display: flex; justify-content: space-between; font-size: 0.68rem; color: var(--text-dim); margin-top: 2px;">
+              <span>Stagnant Air</span>
+              <span>High Dispersion</span>
+            </div>
+          </div>
+
+          <button class="btn-secondary" style="width: 100%; margin-top: 0.5rem;" onclick="resetSimulator()">
+            <i class="fa-solid fa-rotate-left"></i> Reset to Baseline
+          </button>
+        </div>
+
+        <!-- Simulator Outcome -->
+        <div class="glass-card" style="display: flex; flex-direction: column; justify-content: space-between;">
+          <div>
+            <h4 style="font-size: 0.95rem; font-weight: 700; margin-bottom: 1rem; color: var(--accent-cyan);">
+              <i class="fa-solid fa-wand-magic-sparkles"></i> Simulated Environmental Outcome
+            </h4>
+
+            <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 1rem; margin-bottom: 1.25rem;">
+              <div class="comp-box" style="padding: 1rem;">
+                <div class="title">Baseline Hassan AQI</div>
+                <div class="val" id="simBaseVal" style="font-size: 2.2rem; color: #94a3b8;">112.5</div>
+                <span style="font-size: 0.72rem; color: var(--text-dim);">Unmodified state</span>
+              </div>
+              <div class="comp-box" style="padding: 1rem;">
+                <div class="title">Simulated AQI</div>
+                <div class="val" id="simOutcomeVal" style="font-size: 2.2rem; color: #10b981;">112.5</div>
+                <span id="simImpactPct" style="font-size: 0.75rem; font-weight: 700; color: #34d399;">0% change</span>
+              </div>
+            </div>
+
+            <div class="glass-card advisory-card" id="simAdvisoryCard">
+              <h4 id="simCategoryBadge">Moderate Quality</h4>
+              <p id="simAdvisoryText">Adjust sliders to see potential health benefits for the residents of Hassan district.</p>
+            </div>
+          </div>
+
+          <div style="margin-top: 1rem; height: 160px; position: relative;">
+            <canvas id="simulatorBarChart"></canvas>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 5: ML MODELS & BENCHMARKS -->
+    <section id="models-tab" class="tab-pane">
+      <div class="glass-card" style="margin-bottom: 1.25rem; display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+        <div>
+          <h3 style="font-size: 1.15rem; font-weight: 700; margin-bottom: 0.35rem;">
+            <i class="fa-solid fa-brain text-cyan"></i> Machine Learning Model Architecture & Performance Benchmark
+          </h3>
+          <p style="font-size: 0.82rem; color: var(--text-muted);">
+            Evaluation of 4 machine learning algorithms trained on 8,768 records from Hassan District (2023–2025).
+          </p>
+        </div>
+        <div style="display: flex; gap: 0.5rem; align-items: center;">
+          <span class="nav-status-badge" style="background: rgba(16, 185, 129, 0.15); border-color: rgba(16, 185, 129, 0.4); color: #10b981;">
+            <i class="fa-solid fa-trophy"></i> Best: Random Forest (99.85%)
+          </span>
+          <button class="live-btn" onclick="loadModelBenchmarks()" style="font-size: 0.78rem;">
+            <i class="fa-solid fa-rotate"></i> Reload Benchmark
+          </button>
+        </div>
+      </div>
+
+      <!-- Easy-to-Understand Metrics Guide for Everyone -->
+      <div class="glass-card" style="padding: 0.9rem 1.25rem; margin-bottom: 1.25rem; background: rgba(15, 23, 42, 0.5); display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+        <div style="font-size: 0.8rem; font-weight: 700; color: #94a3b8; display: flex; align-items: center; gap: 0.4rem;">
+          <i class="fa-solid fa-graduation-cap text-cyan"></i> Plain-English Guide:
+        </div>
+        <div style="display: flex; gap: 1.5rem; flex-wrap: wrap; font-size: 0.76rem;">
+          <span>🎯 <strong>R² Score (Accuracy):</strong> 0.998 means <strong>99.8%</strong> of air changes are accurately predicted.</span>
+          <span>📉 <strong>RMSE (Error Margin):</strong> Average error is just <strong>±1.8 points</strong> on a 500-point scale.</span>
+          <span>🏷️ <strong>Category Accuracy:</strong> <strong>99.6%</strong> success in warning of Good, Moderate, or Poor air.</span>
+        </div>
+      </div>
+
+      <!-- Pre-rendered Metric Cards Grid (Guaranteed Never Blank) -->
+      <div class="models-metric-cards" id="modelsMetricCardsContainer">
+        <!-- 1. Random Forest (Winner) -->
+        <div class="metric-card winner">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.3rem;">
+            <h5 style="font-weight: 700; color: #f3f4f6;">Random Forest Regressor</h5>
+            <span style="background: rgba(16, 185, 129, 0.2); color: #10b981; border: 1px solid #10b981; font-size: 0.68rem; font-weight: 800; padding: 2px 6px; border-radius: 6px;">
+              👑 BEST MODEL
+            </span>
+          </div>
+          <div class="score" style="color: #10b981;">0.9985</div>
+          <div style="font-size: 0.72rem; color: var(--text-muted);">99.85% Determination Score (R²)</div>
+          <div style="display: flex; justify-content: space-around; margin-top: 0.75rem; padding-top: 0.5rem; border-top: 1px solid var(--border-color); font-size: 0.72rem;">
+            <span>RMSE: <strong style="color: #38bdf8;">1.827</strong></span>
+            <span>MAE: <strong style="color: #38bdf8;">0.334</strong></span>
+            <span>5-Fold CV: <strong style="color: #10b981;">0.9986</strong></span>
+          </div>
+        </div>
+
+        <!-- 2. XGBoost -->
+        <div class="metric-card">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.3rem;">
+            <h5 style="font-weight: 700; color: #f3f4f6;">XGBoost Regressor</h5>
+            <span style="background: rgba(56, 189, 248, 0.15); color: #38bdf8; font-size: 0.68rem; font-weight: 700; padding: 2px 6px; border-radius: 6px;">
+              ⚡ High Speed
+            </span>
+          </div>
+          <div class="score" style="color: #38bdf8;">0.9981</div>
+          <div style="font-size: 0.72rem; color: var(--text-muted);">99.81% Determination Score (R²)</div>
+          <div style="display: flex; justify-content: space-around; margin-top: 0.75rem; padding-top: 0.5rem; border-top: 1px solid var(--border-color); font-size: 0.72rem;">
+            <span>RMSE: <strong style="color: #cbd5e1;">2.082</strong></span>
+            <span>MAE: <strong style="color: #cbd5e1;">0.700</strong></span>
+            <span>5-Fold CV: <strong style="color: #cbd5e1;">0.9983</strong></span>
+          </div>
+        </div>
+
+        <!-- 3. LightGBM -->
+        <div class="metric-card">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.3rem;">
+            <h5 style="font-weight: 700; color: #f3f4f6;">LightGBM Regressor</h5>
+            <span style="background: rgba(168, 85, 247, 0.15); color: #c084fc; font-size: 0.68rem; font-weight: 700; padding: 2px 6px; border-radius: 6px;">
+              🚀 Fast Ensemble
+            </span>
+          </div>
+          <div class="score" style="color: #c084fc;">0.9981</div>
+          <div style="font-size: 0.72rem; color: var(--text-muted);">99.81% Determination Score (R²)</div>
+          <div style="display: flex; justify-content: space-around; margin-top: 0.75rem; padding-top: 0.5rem; border-top: 1px solid var(--border-color); font-size: 0.72rem;">
+            <span>RMSE: <strong style="color: #cbd5e1;">2.077</strong></span>
+            <span>MAE: <strong style="color: #cbd5e1;">0.805</strong></span>
+            <span>5-Fold CV: <strong style="color: #cbd5e1;">0.9984</strong></span>
+          </div>
+        </div>
+
+        <!-- 4. Ridge Regression -->
+        <div class="metric-card">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.3rem;">
+            <h5 style="font-weight: 700; color: #f3f4f6;">Ridge Regression</h5>
+            <span style="background: rgba(156, 163, 175, 0.15); color: #9ca3af; font-size: 0.68rem; font-weight: 700; padding: 2px 6px; border-radius: 6px;">
+              📏 Baseline
+            </span>
+          </div>
+          <div class="score" style="color: #94a3b8;">0.9582</div>
+          <div style="font-size: 0.72rem; color: var(--text-muted);">95.82% Determination Score (R²)</div>
+          <div style="display: flex; justify-content: space-around; margin-top: 0.75rem; padding-top: 0.5rem; border-top: 1px solid var(--border-color); font-size: 0.72rem;">
+            <span>RMSE: <strong style="color: #cbd5e1;">9.795</strong></span>
+            <span>MAE: <strong style="color: #cbd5e1;">7.556</strong></span>
+            <span>5-Fold CV: <strong style="color: #cbd5e1;">0.9570</strong></span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Charts & Visual Progress Bars Grid -->
+      <div style="display: grid; grid-template-columns: 1.2fr 1fr; gap: 1.5rem; margin-bottom: 1.5rem;">
+        
+        <!-- Feature Importances -->
+        <div class="glass-card">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
+            <h4 style="font-size: 0.9rem; font-weight: 700; color: var(--accent-cyan); margin: 0;">
+              <i class="fa-solid fa-ranking-star"></i> Feature Importance Ranking (Tree Ensembles)
+            </h4>
+            <span style="font-size: 0.72rem; color: var(--text-muted);">Key Pollutant Impact</span>
+          </div>
+
+          <!-- Feature Breakdown Visual Progress Bars -->
+          <div style="display: flex; flex-direction: column; gap: 0.6rem; margin-bottom: 1rem;">
+            <div>
+              <div style="display: flex; justify-content: space-between; font-size: 0.75rem; margin-bottom: 2px;">
+                <span><strong>NO₂ (Nitrogen Dioxide)</strong> • Vehicle & Industrial Fuel</span>
+                <span style="color: #06b6d4; font-weight: 700;">62.7%</span>
+              </div>
+              <div class="pol-progress-bg"><div class="pol-progress-fill" style="width: 62.7%; background: #06b6d4;"></div></div>
+            </div>
+            <div>
+              <div style="display: flex; justify-content: space-between; font-size: 0.75rem; margin-bottom: 2px;">
+                <span><strong>PM2.5 (Fine Respirable Particles)</strong> • Smoke & Exhaust</span>
+                <span style="color: #3b82f6; font-weight: 700;">20.1%</span>
+              </div>
+              <div class="pol-progress-bg"><div class="pol-progress-fill" style="width: 20.1%; background: #3b82f6;"></div></div>
+            </div>
+            <div>
+              <div style="display: flex; justify-content: space-between; font-size: 0.75rem; margin-bottom: 2px;">
+                <span><strong>PM10 (Coarse Inhalable Dust)</strong> • Roads & Agriculture</span>
+                <span style="color: #6366f1; font-weight: 700;">13.4%</span>
+              </div>
+              <div class="pol-progress-bg"><div class="pol-progress-fill" style="width: 13.4%; background: #6366f1;"></div></div>
+            </div>
+            <div>
+              <div style="display: flex; justify-content: space-between; font-size: 0.75rem; margin-bottom: 2px;">
+                <span><strong>CO (Carbon Monoxide)</strong> • Incomplete Combustion</span>
+                <span style="color: #8b5cf6; font-weight: 700;">3.8%</span>
+              </div>
+              <div class="pol-progress-bg"><div class="pol-progress-fill" style="width: 3.8%; background: #8b5cf6;"></div></div>
+            </div>
+          </div>
+
+          <div style="height: 180px; position: relative;">
+            <canvas id="featureImportanceChart"></canvas>
+          </div>
+        </div>
+
+        <!-- Category Classification Accuracy -->
+        <div class="glass-card">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.75rem;">
+            <h4 style="font-size: 0.9rem; font-weight: 700; color: var(--accent-cyan); margin: 0;">
+              <i class="fa-solid fa-table-cells"></i> Category Classifier Breakdown (99.6% Accuracy)
+            </h4>
+            <span style="font-size: 0.72rem; color: #10b981; font-weight: 700;">F1: 0.996</span>
+          </div>
+
+          <!-- Category Breakdown Table -->
+          <div style="font-size: 0.75rem; margin-bottom: 1rem;">
+            <table style="width: 100%; border-collapse: collapse;">
+              <thead>
+                <tr style="color: var(--text-dim); border-bottom: 1px solid var(--border-color); text-align: left;">
+                  <th style="padding: 4px;">Category</th>
+                  <th style="padding: 4px;">Correct</th>
+                  <th style="padding: 4px;">Precision</th>
+                  <th style="padding: 4px;">Status</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr style="border-bottom: 1px solid rgba(255,255,255,0.04);">
+                  <td style="padding: 4px; color: #10b981; font-weight: 600;">Good (ಉತ್ತಮ)</td>
+                  <td style="padding: 4px;">594 / 596</td>
+                  <td style="padding: 4px; font-weight: 700;">99.7%</td>
+                  <td style="padding: 4px;"><span style="color:#10b981;">✓ Optimal</span></td>
+                </tr>
+                <tr style="border-bottom: 1px solid rgba(255,255,255,0.04);">
+                  <td style="padding: 4px; color: #84cc16; font-weight: 600;">Satisfactory (ತೃಪ್ತಿದಾಯಕ)</td>
+                  <td style="padding: 4px;">559 / 561</td>
+                  <td style="padding: 4px; font-weight: 700;">99.6%</td>
+                  <td style="padding: 4px;"><span style="color:#84cc16;">✓ Optimal</span></td>
+                </tr>
+                <tr style="border-bottom: 1px solid rgba(255,255,255,0.04);">
+                  <td style="padding: 4px; color: #f59e0b; font-weight: 600;">Moderate (ಮಧ್ಯಮ)</td>
+                  <td style="padding: 4px;">550 / 553</td>
+                  <td style="padding: 4px; font-weight: 700;">99.5%</td>
+                  <td style="padding: 4px;"><span style="color:#f59e0b;">✓ Optimal</span></td>
+                </tr>
+                <tr>
+                  <td style="padding: 4px; color: #f97316; font-weight: 600;">Poor (ಕಳಪೆ)</td>
+                  <td style="padding: 4px;">44 / 44</td>
+                  <td style="padding: 4px; font-weight: 700;">100.0%</td>
+                  <td style="padding: 4px;"><span style="color:#f97316;">✓ Perfect</span></td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div style="height: 160px; position: relative;">
+            <canvas id="categoryAccuracyChart"></canvas>
+          </div>
+        </div>
+
+      </div>
+
+      <!-- Why Random Forest is Best for Hassan District Explainer -->
+      <div class="glass-card" style="border-left: 4px solid var(--accent-cyan);">
+        <h4 style="font-size: 0.95rem; font-weight: 700; margin-bottom: 0.4rem; color: #38bdf8;">
+          <i class="fa-solid fa-circle-question"></i> Why is Random Forest the Superior Model for Hassan District?
+        </h4>
+        <div style="display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; margin-top: 0.75rem; font-size: 0.78rem; color: #cbd5e1;">
+          <div>
+            <strong style="color: #f3f4f6;">1. Microclimate Adaptability:</strong>
+            <p style="margin-top: 0.2rem; color: #94a3b8;">
+              Captures drastic regional differences between high-rainfall Western Ghats (Sakleshpur) and dry agricultural copra mandis (Arsikere).
+            </p>
+          </div>
+          <div>
+            <strong style="color: #f3f4f6;">2. Non-Linear Scavenging:</strong>
+            <p style="margin-top: 0.2rem; color: #94a3b8;">
+              Accurately models rain wash-out effects during Hassan monsoons (June–Sept) vs. winter temperature inversions (Dec–Feb).
+            </p>
+          </div>
+          <div>
+            <strong style="color: #f3f4f6;">3. Zero Overfitting Risk:</strong>
+            <p style="margin-top: 0.2rem; color: #94a3b8;">
+              Ensemble of 100 decision trees ensures stability even during sudden traffic surges on NH-75 and industrial peak hours in KIADB.
+            </p>
+          </div>
+        </div>
+      </div>
+
+    </section>
+
+    <!-- TAB 6: DATASET EXPLORER -->
+    <section id="dataset-tab" class="tab-pane">
+      <div class="glass-card" style="margin-bottom: 1.25rem; display: flex; justify-content: space-between; align-items: center;">
+        <div>
+          <h3 style="font-size: 1.15rem; font-weight: 700; margin-bottom: 0.35rem;">
+            <i class="fa-solid fa-database text-cyan"></i> Hassan District Air Quality Dataset
+          </h3>
+          <p style="font-size: 0.82rem; color: var(--text-muted);">
+            8,768 records with meteorological, temporal, and CPCB pollutant measurements across 8 stations.
+          </p>
+        </div>
+        <a href="/api/download-dataset" class="live-btn" download style="text-decoration: none;">
+          <i class="fa-solid fa-download"></i> Download Dataset CSV
+        </a>
+      </div>
+
+      <!-- Filter Controls -->
+      <div class="glass-card" style="padding: 1rem; margin-bottom: 1rem; display: flex; gap: 1rem; align-items: center; flex-wrap: wrap;">
+        <div style="display: flex; align-items: center; gap: 0.5rem;">
+          <label style="font-size: 0.78rem; color: var(--text-muted);">Station Filter:</label>
+          <select id="datasetStationFilter" class="select-field" style="padding: 0.4rem 0.6rem; font-size: 0.8rem;" onchange="loadDatasetPage(0)">
+            <option value="All">All Hassan Stations</option>
+            <option value="KIADB">KIADB Industrial Area</option>
+            <option value="City Center">City Center (BM Road)</option>
+            <option value="Sakleshpur">Sakleshpur (Western Ghats)</option>
+            <option value="Channarayapatna">Channarayapatna</option>
+            <option value="Arsikere">Arsikere</option>
+            <option value="Belur">Belur</option>
+            <option value="Holenarasipura">Holenarasipura</option>
+            <option value="Alur">Alur</option>
+          </select>
+        </div>
+
+        <div style="display: flex; align-items: center; gap: 0.5rem;">
+          <label style="font-size: 0.78rem; color: var(--text-muted);">Season Filter:</label>
+          <select id="datasetSeasonFilter" class="select-field" style="padding: 0.4rem 0.6rem; font-size: 0.8rem;" onchange="loadDatasetPage(0)">
+            <option value="All">All Seasons</option>
+            <option value="Winter">Winter (Peak AQI)</option>
+            <option value="Monsoon">Monsoon (Rain Scavenged)</option>
+            <option value="Summer">Summer (Dry Dust)</option>
+            <option value="Post-Monsoon">Post-Monsoon</option>
+          </select>
+        </div>
+
+        <div style="margin-left: auto; font-size: 0.8rem; color: var(--text-muted);" id="datasetStatsLabel">
+          Showing records...
+        </div>
+      </div>
+
+      <!-- Dataset Table -->
+      <div class="glass-card" style="padding: 0.5rem 1rem;">
+        <div class="data-table-container">
+          <table class="styled-table" id="datasetTable">
+            <thead>
+              <tr>
+                <th>Date</th>
+                <th>Station Name</th>
+                <th>Season</th>
+                <th>PM2.5</th>
+                <th>PM10</th>
+                <th>NO₂</th>
+                <th>SO₂</th>
+                <th>CO</th>
+                <th>Temp (°C)</th>
+                <th>AQI</th>
+                <th>Category</th>
+              </tr>
+            </thead>
+            <tbody id="datasetTableBody">
+              <!-- Loaded via JavaScript -->
+            </tbody>
+          </table>
+        </div>
+
+        <div class="pagination-strip">
+          <button class="btn-secondary" id="prevPageBtn" onclick="prevDatasetPage()">
+            <i class="fa-solid fa-chevron-left"></i> Previous
+          </button>
+          <span style="font-size: 0.78rem; color: var(--text-muted);" id="pageIndicator">Page 1</span>
+          <button class="btn-secondary" id="nextPageBtn" onclick="nextDatasetPage()">
+            Next <i class="fa-solid fa-chevron-right"></i>
+          </button>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- Footer -->
+  <footer>
+    <p>Hassan District Air Quality Prediction & Environmental Intelligence System</p>
+    <p style="margin-top: 0.35rem; font-size: 0.7rem;">
+      Full-Stack FastAPI & Machine Learning Platform • Designed for Hassan District, Karnataka State, India • Central Pollution Control Board (CPCB) NAQI Standards
+    </p>
+  </footer>
+
+  <!-- External Scripts: Leaflet and Chart.js -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  
+  <!-- Custom Application Logic -->
+  <script src="static/js/app.js"></script>
+</body>
+</html>
